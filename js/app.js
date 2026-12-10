@@ -111,6 +111,7 @@
     });
     window.addEventListener('beforeunload', () => { VE.storage.save(); });
 
+    await VE.mySounds.load();
     const restored = await VE.storage.restore();
     if (!restored) { VE.project.init(VE.project.blank('9:16')); showWelcome(); }
     app.syncTop();

@@ -13,6 +13,7 @@
     TABS.forEach(([id, ic, nm]) => nav.append(U.el('button', { 'data-tab': id, onclick: () => LB.show(id) }, U.el('span', { class: 'ic' }, ic), U.el('span', { class: 'nm' }, nm))));
     thumbR = new VE.Renderer();
     VE.bus.on('media', () => { if (LB.tab === 'media' || (LB.tab === 'audio' && LB.sub.audio === 'import')) LB.render(); });
+    VE.bus.on('mysounds', () => { if (LB.tab === 'audio' && LB.sub.audio === 'se') LB.render(); });
     VE.bus.on('fontloaded', U.debounce(() => { if (LB.tab === 'text') LB.render(); }, 300));
     VE.bus.on('select', () => { if (['filter', 'transition'].includes(LB.tab)) markActive(); });
     VE.bus.on('previewEnd', () => body.querySelectorAll('.playing').forEach((b) => b.classList.remove('playing')));
@@ -117,8 +118,19 @@
       });
       body.append(list);
     } else if (sub === 'se') {
-      const cats = VE.SOUNDS.cats;
-      body.append(chips('secat', [['all', 'すべて'], ...cats.map((c) => [c, c])], 'all'));
+      const MY = VE.SOUNDS.MY;
+      const cats = VE.SOUNDS.cats.filter((c) => c !== MY);
+      body.append(chips('secat', [['all', 'すべて'], [MY, '⭐ ' + MY], ...cats.map((c) => [c, c])], 'all'));
+      const isMy = LB.sub.secat === MY;
+      if (isMy) {
+        const zone = U.el('div', { class: 'importzone small', onclick: () => VE.mySounds.pick() },
+          U.el('div', {}, '＋ 効果音ファイルを追加（複数OK）'), U.el('small', {}, 'MP3 / WAV / M4A / OGG など ・ ここにドラッグ＆ドロップもできます'));
+        zone.ondragover = (e) => { e.preventDefault(); e.stopPropagation(); zone.classList.add('over'); };
+        zone.ondragleave = () => zone.classList.remove('over');
+        zone.ondrop = (e) => { e.preventDefault(); e.stopPropagation(); zone.classList.remove('over'); VE.mySounds.importFiles(e.dataTransfer.files); };
+        body.append(zone, U.el('p', { class: 'hint' }, '自分で用意した効果音を登録して、どのプロジェクトからでも使えます。音はこのブラウザの中にだけ保存され、サーバーや他の人には送られません。素材サイトの音は、そのサイトの利用規約を確認して使ってください。'));
+        if (!VE.SOUNDS.mine().length) body.append(U.el('p', { class: 'hint' }, 'まだ登録された効果音はありません。'));
+      }
       const list = U.el('div', { class: 'alist' });
       const q = U.el('input', { type: 'search', class: 'lib-search', placeholder: '効果音を検索（例：パンチ、ドン、クリック）', value: LB.seq || '' });
       const filt = () => { const v = (LB.seq = q.value.trim()); list.querySelectorAll('.arow').forEach((r) => (r.style.display = !v || r.dataset.k.includes(v) ? '' : 'none')); };
@@ -127,6 +139,8 @@
       VE.SOUNDS.list.filter((s) => LB.sub.secat === 'all' || s.cat === LB.sub.secat).forEach((s) => {
         const row = U.el('div', { class: 'arow' }, playBtn(() => VE.SOUNDS.get(s.id)),
           U.el('div', { class: 'ainfo' }, U.el('b', {}, s.name), U.el('small', {}, `${s.cat} ・ ${s.dur.toFixed(1)}s${s.url ? ' ・ 録音素材' : ''}`)),
+          s.mine ? U.el('button', { class: 'mini', title: '名前を変更', onclick: (e) => { e.stopPropagation(); const n = prompt('効果音の名前', s.name); if (n && n.trim()) VE.mySounds.rename(s.id, n.trim()); } }, '✎') : null,
+          s.mine ? U.el('button', { class: 'mini', title: 'マイ効果音から削除', onclick: (e) => { e.stopPropagation(); VE.mySounds.remove(s.id); } }, '🗑') : null,
           U.el('button', { class: 'add', title: '再生ヘッド位置に追加', onclick: () => VE.ops.addSound(s.id) }, '+'));
         row.dataset.k = s.name + s.cat;
         dragPayload(row, { kind: 'se', id: s.id });

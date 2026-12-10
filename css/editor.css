@@ -72,6 +72,9 @@ input[type=color] { width: 34px; height: 26px; padding: 0; border: 1px solid var
 .importzone:hover { border-color: var(--accent); color: var(--text); background: rgba(34,211,238,.04); }
 .importzone .big { font-size: 28px; color: var(--accent); line-height: 1; }
 .importzone.small { padding: 10px; margin-bottom: 8px; }
+.importzone.over { border-color: var(--accent); background: rgba(34,211,238,.08); color: var(--text); }
+.arow .mini { padding: 3px 6px; background: none; border: 1px solid transparent; color: var(--muted); }
+.arow .mini:hover { border-color: var(--line2); color: var(--text); }
 .bigbtn { width: 100%; padding: 10px; margin-bottom: 10px; font-weight: 700; background: linear-gradient(90deg, rgba(34,211,238,.2), rgba(168,85,247,.2)); border-color: var(--accent); }
 .alist { display: grid; gap: 4px; }
 .arow { display: flex; align-items: center; gap: 8px; padding: 6px 8px; background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; cursor: grab; }

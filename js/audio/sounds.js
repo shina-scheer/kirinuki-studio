@@ -181,13 +181,15 @@
   (VE.SOUND_FILES || []).forEach((f) => L.push(f));
   let DC = null;
   const decodeCtx = () => (DC = DC || new OfflineAudioContext(2, 1, SR));
-  const load = (s) => s.url
+  const load = (s) => s.blob
+    ? s.blob.arrayBuffer().then((ab) => decodeCtx().decodeAudioData(ab))
+    : s.url
     ? fetch(s.url).then((r) => { if (!r.ok) throw new Error(r.status + ' ' + s.url); return r.arrayBuffer(); }).then((ab) => decodeCtx().decodeAudioData(ab))
     : Sy.render(s.dur, s.build);
   VE.SOUNDS = {
     list: L,
     byId: Object.fromEntries(L.map((s) => [s.id, s])),
-    cats: [...new Set(L.map((s) => s.cat))],
+    get cats() { return [...new Set(L.map((s) => s.cat))]; },
     get(id) {
       if (!cache[id]) {
         const s = this.byId[id];
@@ -196,6 +198,21 @@
         cache[id].catch(() => { delete cache[id]; });
       }
       return cache[id];
+    },
+    // ── マイ効果音（ユーザーが自分で読み込んだ音。ブラウザ内にだけ保存） ──
+    MY: 'マイ効果音',
+    mine() { return L.filter((s) => s.mine); },
+    addMine(rec) {
+      const s = { id: rec.id, name: rec.name, cat: this.MY, dur: rec.dur || 0, blob: rec.blob, created: rec.created, mine: true };
+      const i = L.findIndex((x) => x.id === s.id);
+      if (i >= 0) L[i] = s; else L.unshift(s);
+      this.byId[s.id] = s;
+      return s;
+    },
+    removeMine(id) {
+      const i = L.findIndex((x) => x.id === id && x.mine);
+      if (i >= 0) L.splice(i, 1);
+      delete this.byId[id]; delete cache[id]; delete peaksCache[id];
     },
     cached(id) { return cache[id] && cache[id].buf; },
     peaks(id) { return peaksCache[id]; },
