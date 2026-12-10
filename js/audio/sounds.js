@@ -83,6 +83,49 @@
   add('squeak', 'キュッ', 'バラエティ', 0.2, (o, d) => { T(o, d, { f: 1500, f2: 2600, d: 0.09, a: 0.35, env: 'flat' }); });
   add('bonk', 'ポコッ', 'バラエティ', 0.2, (o, d) => { T(o, d, { f: 900, f2: 480, d: 0.08, a: 0.6 }); T(o, d, { type: 'triangle', f: 1800, f2: 900, d: 0.05, a: 0.15 }); });
   add('rumble', 'ゴゴゴゴ', 'バラエティ', 3.0, (o, d) => { const g = N(o, d, { type: 'lowpass', f: 140, d: 2.9, a: 1.0, atk: 0.4, env: 'flat' }); const l = o.createOscillator(); l.frequency.value = 9; const lg = o.createGain(); lg.gain.value = 0.4; l.connect(lg).connect(g.gain); l.start(0); l.stop(3); });
+  // ── 和・太鼓 ──
+  // 和太鼓の面打ち（ドン）：張った皮の低い胴鳴り＋打撃の皮鳴り
+  const don = (o, d, t = 0, a = 1, p = 1, dec = 1) => {
+    T(o, d, { f: 150 * p, f2: 70 * p, glide: 0.09, t, d: 0.9 * dec, a: 0.85 * a, atk: 0.002 });
+    T(o, d, { f: 70 * p, f2: 62 * p, t, d: 1.3 * dec, a: 0.45 * a, atk: 0.004 });
+    T(o, d, { f: 112 * p, f2: 98 * p, t, d: 0.45 * dec, a: 0.25 * a, atk: 0.002 });
+    T(o, d, { f: 165 * p, f2: 150 * p, t, d: 0.25 * dec, a: 0.14 * a, atk: 0.002 });
+    N(o, d, { type: 'lowpass', f: 900, f2: 180, t, d: 0.22, a: 0.7 * a, atk: 0.001 });
+    N(o, d, { type: 'bandpass', f: 2200, q: 0.8, t, d: 0.03, a: 0.25 * a, atk: 0.0005 });
+  };
+  // 太鼓の縁打ち（カッ）：硬い木の乾いた音
+  const ka = (o, d, t = 0, a = 1, p = 1) => {
+    N(o, d, { type: 'bandpass', f: 2600 * p, q: 6, t, d: 0.06, a: 0.9 * a, atk: 0.0005 });
+    N(o, d, { type: 'highpass', f: 4000, t, d: 0.015, a: 0.35 * a, atk: 0.0003 });
+    T(o, d, { type: 'triangle', f: 1240 * p, t, d: 0.07, a: 0.3 * a, atk: 0.0005 });
+    T(o, d, { f: 1930 * p, t, d: 0.05, a: 0.22 * a, atk: 0.0005 });
+  };
+  // 拍子木（カチッ）：堅い木同士を打ち合わせた高く澄んだ響き
+  const hyo = (o, d, t = 0, a = 1, p = 1) => {
+    N(o, d, { type: 'highpass', f: 3000, t, d: 0.012, a: 0.6 * a, atk: 0.0002 });
+    [[2350, 0.55, 0.22], [3180, 0.3, 0.16], [4720, 0.16, 0.1], [1480, 0.18, 0.12]].forEach(([f, aa, dd]) => T(o, d, { f: f * p, t, d: dd, a: aa * a, atk: 0.0004 }));
+    N(o, d, { type: 'bandpass', f: 2350 * p, q: 25, t, d: 0.25, a: 0.5 * a, atk: 0.0005 });
+  };
+  add('wa_don', 'ドン（和太鼓）', '和・太鼓', 1.6, (o, d) => don(o, d));
+  add('wa_ka', 'カッ（太鼓の縁）', '和・太鼓', 0.3, (o, d) => ka(o, d));
+  add('wa_dodon', 'ドドン', '和・太鼓', 1.8, (o, d) => { don(o, d, 0, 0.75, 1, 0.5); don(o, d, 0.16, 1.05); });
+  add('wa_donka', 'ドンカッ', '和・太鼓', 1.5, (o, d) => { don(o, d, 0, 1); ka(o, d, 0.22, 0.9); });
+  add('wa_kaka', 'カカッ', '和・太鼓', 0.5, (o, d) => { ka(o, d, 0, 0.75); ka(o, d, 0.1, 1); });
+  add('wa_dodonkaka', 'ドドンカカッ', '和・太鼓', 1.8, (o, d) => { don(o, d, 0, 0.75, 1, 0.5); don(o, d, 0.16, 1, 1, 0.7); ka(o, d, 0.48, 0.75); ka(o, d, 0.58, 1); });
+  add('wa_dondon', 'ドンドン（2連）', '和・太鼓', 1.9, (o, d) => { don(o, d, 0, 1, 1, 0.6); don(o, d, 0.35, 1); });
+  add('wa_renda', 'ドドドド（連打）', '和・太鼓', 2.4, (o, d) => { for (let i = 0; i < 14; i++) don(o, d, i * 0.09, 0.45 + i * 0.03, 1, 0.35); don(o, d, 14 * 0.09 + 0.05, 1.1); });
+  add('wa_doro', 'ドロドロ（太鼓ロール）', '和・太鼓', 3.0, (o, d) => { for (let i = 0; i < 40; i++) { const t = i * 0.065; don(o, d, t, 0.25 + 0.5 * Math.sin((t / 2.7) * Math.PI), 1, 0.3); } });
+  add('wa_odaiko', 'ドーン（大太鼓）', '和・太鼓', 2.6, (o, d) => don(o, d, 0, 1.2, 0.62, 2));
+  add('wa_shime', 'テン（締太鼓）', '和・太鼓', 0.5, (o, d) => { T(o, d, { f: 420, f2: 380, d: 0.25, a: 0.5, atk: 0.001 }); T(o, d, { f: 690, d: 0.12, a: 0.2 }); N(o, d, { type: 'bandpass', f: 1800, q: 2, d: 0.05, a: 0.5 }); });
+  add('wa_tsuzumi', 'ポン（鼓）', '和・太鼓', 0.8, (o, d) => { T(o, d, { f: 380, f2: 300, glide: 0.25, d: 0.6, a: 0.6, atk: 0.002 }); T(o, d, { f: 610, f2: 520, d: 0.3, a: 0.2 }); N(o, d, { type: 'bandpass', f: 1500, q: 3, d: 0.04, a: 0.35 }); });
+  add('wa_hyoshigi', 'カチッ（拍子木）', '和・太鼓', 0.4, (o, d) => hyo(o, d));
+  add('wa_kakaa', 'カカッ（拍子木）', '和・太鼓', 0.6, (o, d) => { hyo(o, d, 0, 0.7); hyo(o, d, 0.12, 1); });
+  add('wa_choon', 'チョーン（拍子木・柝）', '和・太鼓', 2.6, (o, d) => { hyo(o, d, 0, 1); let t = 0.7, iv = 0.3; for (let i = 0; i < 20; i++) { hyo(o, d, t, 0.45 + 0.025 * i); t += iv; iv = Math.max(0.045, iv * 0.82); } });
+  add('wa_kizami', 'カンカンカン（拍子木の刻み）', '和・太鼓', 1.6, (o, d) => { for (let i = 0; i < 6; i++) hyo(o, d, i * 0.22, i % 2 ? 0.7 : 1); });
+  add('wa_yoo', 'ヨーッ ポン（掛け声風）', '和・太鼓', 1.6, (o, d) => { T(o, d, { type: 'sawtooth', f: 330, f2: 300, d: 0.7, a: 0.12, lp: 1400, atk: 0.06, vib: { rate: 5, depth: 6 } }); T(o, d, { f: 380, f2: 300, glide: 0.25, t: 0.85, d: 0.6, a: 0.6, atk: 0.002 }); N(o, d, { type: 'bandpass', f: 1500, q: 3, t: 0.85, d: 0.04, a: 0.35 }); });
+  add('wa_kane', 'ゴーン（鐘）', '和・太鼓', 4.5, (o, d) => { [[1, 0.5], [2.02, 0.25], [2.73, 0.18], [3.95, 0.1], [5.35, 0.06]].forEach(([r, a]) => T(o, d, { f: 92 * r, d: 4.4, a, atk: 0.003, vib: { rate: 1.3, depth: r * 0.6 } })); N(o, d, { type: 'lowpass', f: 600, d: 0.12, a: 0.3 }); });
+  add('wa_suzu', 'シャラン（鈴）', '和・太鼓', 1.6, (o, d) => { for (let i = 0; i < 18; i++) { const t = Math.random() * 0.35; [4800, 6100, 7350].forEach((f) => T(o, d, { f: f * (0.95 + Math.random() * 0.1), t, d: 0.5 + Math.random() * 0.7, a: 0.04, pan: Math.random() - 0.5 })); } });
+  add('wa_koto', 'ポロロン（琴）', '和・太鼓', 2.4, (o, d) => { [62, 64, 67, 69, 74].forEach((m, i) => { const f = Sy.mtof(m); T(o, d, { type: 'triangle', f, t: i * 0.08, d: 1.8, a: 0.22, atk: 0.002 }); T(o, d, { f: f * 2, t: i * 0.08, d: 0.6, a: 0.08 }); }); });
   // ── トランジション ──
   add('whoosh', 'シュッ', 'トランジション', 0.6, (o, d) => { N(o, d, { type: 'bandpass', f: 400, f2: 2800, q: 1.5, d: 0.5, a: 0.6, env: 'swell' }); });
   add('swoosh', 'スウッシュ（長）', 'トランジション', 1.3, (o, d) => { N(o, d, { type: 'bandpass', f: 250, f2: 2000, q: 1.2, d: 1.2, a: 0.55, env: 'swell' }); });
@@ -125,6 +168,15 @@
   add('crowdLaugh', '笑い声（効果）', 'その他', 2.2, (o, d) => { for (let i = 0; i < 40; i++) { const t = Math.random() * 1.6; T(o, d, { type: 'sawtooth', f: 200 + Math.random() * 300, f2: 150 + Math.random() * 200, t, d: 0.12, a: 0.03, lp: 1500, pan: Math.random() - 0.5 }); } for (let i = 0; i < 30; i++) N(o, d, { t: Math.random() * 1.8, type: 'bandpass', f: 800 + Math.random() * 800, q: 3, d: 0.1, a: 0.06 }); });
 
   const cache = {}, peaksCache = {};
+  // 音量をそろえる（target 指定時）／割れ防止（ピークが 0.98 を超えたら下げる）
+  const normalize = (buf, target) => {
+    let mx = 0;
+    for (let c = 0; c < buf.numberOfChannels; c++) { const d = buf.getChannelData(c); for (let i = 0; i < d.length; i++) { const v = Math.abs(d[i]); if (v > mx) mx = v; } }
+    if (!mx) return;
+    const k = target ? target / mx : mx > 0.98 ? 0.98 / mx : 1;
+    if (k === 1) return;
+    for (let c = 0; c < buf.numberOfChannels; c++) { const d = buf.getChannelData(c); for (let i = 0; i < d.length; i++) d[i] *= k; }
+  };
   VE.SOUNDS = {
     list: L,
     byId: Object.fromEntries(L.map((s) => [s.id, s])),
@@ -133,7 +185,7 @@
       if (!cache[id]) {
         const s = this.byId[id];
         if (!s) return Promise.resolve(null);
-        cache[id] = Sy.render(s.dur, s.build).then((buf) => { cache[id].buf = buf; peaksCache[id] = VE.computePeaks(buf); VE.bus.emit('soundready', id); return buf; });
+        cache[id] = Sy.render(s.dur, s.build).then((buf) => { normalize(buf, s.cat === '和・太鼓' ? 0.85 : null); cache[id].buf = buf; peaksCache[id] = VE.computePeaks(buf); VE.bus.emit('soundready', id); return buf; });
       }
       return cache[id];
     },
