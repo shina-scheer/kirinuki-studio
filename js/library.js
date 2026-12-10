@@ -120,14 +120,21 @@
       const cats = VE.SOUNDS.cats;
       body.append(chips('secat', [['all', 'すべて'], ...cats.map((c) => [c, c])], 'all'));
       const list = U.el('div', { class: 'alist' });
+      const q = U.el('input', { type: 'search', class: 'lib-search', placeholder: '効果音を検索（例：パンチ、ドン、クリック）', value: LB.seq || '' });
+      const filt = () => { const v = (LB.seq = q.value.trim()); list.querySelectorAll('.arow').forEach((r) => (r.style.display = !v || r.dataset.k.includes(v) ? '' : 'none')); };
+      q.oninput = filt;
+      body.append(q);
       VE.SOUNDS.list.filter((s) => LB.sub.secat === 'all' || s.cat === LB.sub.secat).forEach((s) => {
         const row = U.el('div', { class: 'arow' }, playBtn(() => VE.SOUNDS.get(s.id)),
-          U.el('div', { class: 'ainfo' }, U.el('b', {}, s.name), U.el('small', {}, `${s.cat} ・ ${s.dur.toFixed(1)}s`)),
+          U.el('div', { class: 'ainfo' }, U.el('b', {}, s.name), U.el('small', {}, `${s.cat} ・ ${s.dur.toFixed(1)}s${s.url ? ' ・ 録音素材' : ''}`)),
           U.el('button', { class: 'add', title: '再生ヘッド位置に追加', onclick: () => VE.ops.addSound(s.id) }, '+'));
+        row.dataset.k = s.name + s.cat;
         dragPayload(row, { kind: 'se', id: s.id });
         list.append(row);
       });
       body.append(list);
+      filt();
+      body.append(U.el('p', { class: 'lib-credit' }, '録音素材の一部は Kenney（www.kenney.nl）の CC0 素材を使用しています。'));
     } else {
       body.append(U.el('div', { class: 'importzone small', onclick: () => document.getElementById('fileInput').click() }, U.el('div', {}, '＋ 音声ファイルを読み込む'), U.el('small', {}, 'MP3 / WAV / M4A / OGG など')));
       const list = U.el('div', { class: 'alist' });

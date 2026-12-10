@@ -177,6 +177,13 @@
     if (k === 1) return;
     for (let c = 0; c < buf.numberOfChannels; c++) { const d = buf.getChannelData(c); for (let i = 0; i < d.length; i++) d[i] *= k; }
   };
+  // 録音素材（Kenney CC0 など、js/audio/sound-files.js）
+  (VE.SOUND_FILES || []).forEach((f) => L.push(f));
+  let DC = null;
+  const decodeCtx = () => (DC = DC || new OfflineAudioContext(2, 1, SR));
+  const load = (s) => s.url
+    ? fetch(s.url).then((r) => { if (!r.ok) throw new Error(r.status + ' ' + s.url); return r.arrayBuffer(); }).then((ab) => decodeCtx().decodeAudioData(ab))
+    : Sy.render(s.dur, s.build);
   VE.SOUNDS = {
     list: L,
     byId: Object.fromEntries(L.map((s) => [s.id, s])),
@@ -185,7 +192,8 @@
       if (!cache[id]) {
         const s = this.byId[id];
         if (!s) return Promise.resolve(null);
-        cache[id] = Sy.render(s.dur, s.build).then((buf) => { normalize(buf, s.cat === '和・太鼓' ? 0.85 : null); cache[id].buf = buf; peaksCache[id] = VE.computePeaks(buf); VE.bus.emit('soundready', id); return buf; });
+        cache[id] = load(s).then((buf) => { normalize(buf, s.cat === '和・太鼓' ? 0.85 : null); cache[id].buf = buf; peaksCache[id] = VE.computePeaks(buf); VE.bus.emit('soundready', id); return buf; });
+        cache[id].catch(() => { delete cache[id]; });
       }
       return cache[id];
     },
